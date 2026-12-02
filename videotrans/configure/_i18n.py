@@ -68,7 +68,10 @@ def _init_language(settings):
     try:
         _lang = _normalize_lang(os.environ.get('PYVIDEOTRANS_LANG', settings.lang))
         if not _lang or not SUPPORT_LANG.get(_lang) or not Path(SUPPORT_LANG.get(_lang)).exists():
-            _lang = _normalize_lang(QLocale.system().name())
+            if "vi_VN" in SUPPORT_LANG:
+                _lang = "vi_VN"
+            else:
+                _lang = _normalize_lang(QLocale.system().name())
     except Exception:
         _lang = "vi_VN" if "vi_VN" in SUPPORT_LANG else "en_US"
     os_language=_lang
