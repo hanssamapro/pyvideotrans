@@ -12,6 +12,26 @@ from videotrans.configure._paths import ROOT_DIR
 defaulelang = None
 _transobj = None
 
+_LANG_ALIASES = {
+    "vi": "vi_VN",
+    "vi-vn": "vi_VN",
+    "vi_vn": "vi_VN",
+    "en": "en_US",
+    "en-us": "en_US",
+    "en_us": "en_US",
+    "zh": "zh_CN",
+    "zh-cn": "zh_CN",
+    "zh_cn": "zh_CN",
+    "zh-tw": "zh_TW",
+    "zh_tw": "zh_TW",
+}
+
+
+def _normalize_lang(lang: str | None) -> str | None:
+    if not lang:
+        return lang
+    return _LANG_ALIASES.get(lang.strip().lower(), lang.strip())
+
 
 @lru_cache(maxsize=None)
 def _get_langjson_list():
@@ -30,8 +50,9 @@ def _get_transobj(lang:str=None):
     _tobj={}
     if not lang:
         return _tobj
-    for n in [lang,lang.split('_')[0].lower()]:
-        _langfile=SUPPORT_LANG.get(lang)
+    norm = _normalize_lang(lang)
+    for n in [norm, lang, lang.split('_')[0].lower()]:
+        _langfile=SUPPORT_LANG.get(n)
         if _langfile and Path(_langfile).exists():
             try:
                 _tobj = json.loads(Path(_langfile).read_text(encoding='utf-8'))
@@ -45,15 +66,15 @@ def _init_language(settings):
     SUPPORT_LANG = _get_langjson_list()
 
     try:
-        _lang = os.environ.get('PYVIDEOTRANS_LANG', settings.lang)
+        _lang = _normalize_lang(os.environ.get('PYVIDEOTRANS_LANG', settings.lang))
         if not _lang or not SUPPORT_LANG.get(_lang) or not Path(SUPPORT_LANG.get(_lang)).exists():
-            _lang = QLocale.system().name()
+            _lang = _normalize_lang(QLocale.system().name())
     except Exception:
-        _lang = "en_US"
+        _lang = "vi_VN" if "vi_VN" in SUPPORT_LANG else "en_US"
     os_language=_lang
 
     if _lang not in SUPPORT_LANG:
-        _lang = "en_US"
+        _lang = "vi_VN" if "vi_VN" in SUPPORT_LANG else "en_US"
     if not settings.lang:
         settings.lang = _lang
         settings.save()
